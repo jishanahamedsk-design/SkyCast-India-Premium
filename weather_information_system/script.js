@@ -22,10 +22,10 @@ const state = {
   location:null,
   weather:null,
   air:null,
-  unit:localStorage.getItem(STORE.unit)||"C",
-  favorites:read(STORE.favorites,[]),
-  history:read(STORE.history,[]),
-  widgets:read(STORE.widgets,[]),
+  unit:readText(STORE.unit,"C") === "F" ? "F" : "C",
+  favorites:Array.isArray(read(STORE.favorites,[]))?read(STORE.favorites,[]):[],
+  history:Array.isArray(read(STORE.history,[]))?read(STORE.history,[]):[],
+  widgets:Array.isArray(read(STORE.widgets,[]))?read(STORE.widgets,[]):[],
   map:null,
   marker:null,
   compare:null,
@@ -34,14 +34,31 @@ const state = {
 
 function read(key,fallback){
   try{
-    return JSON.parse(localStorage.getItem(key))||fallback;
+    const raw=localStorage.getItem(key);
+    if(raw===null)return fallback;
+    const parsed=JSON.parse(raw);
+    return parsed ?? fallback;
+  }catch(_){
+    return fallback;
+  }
+}
+
+function readText(key,fallback){
+  try{
+    return localStorage.getItem(key)||fallback;
   }catch(_){
     return fallback;
   }
 }
 
 function save(key,value){
-  localStorage.setItem(key,JSON.stringify(value));
+  try{
+    localStorage.setItem(key,JSON.stringify(value));
+    return true;
+  }catch(error){
+    console.warn(`SkyCast could not save ${key}:`,error);
+    return false;
+  }
 }
 
 function esc(s){
@@ -53,6 +70,78 @@ function esc(s){
     "'":"&#39;"
   }[c]));
 }
+
+/* =========================================
+   SVG ICONS — NO EMOJI CHARACTERS
+========================================= */
+
+function iconSvg(symbol,extraClass=""){
+  return `<svg class="icon ${extraClass}" aria-hidden="true" focusable="false"><use href="#${symbol}"></use></svg>`;
+}
+
+function weatherKind(code,isDay=true){
+  code=Number(code);
+  if(code===0)return isDay?"sun":"moon";
+  if(code===1||code===2)return "partly";
+  if(code===3)return "cloud";
+  if(code===45||code===48)return "fog";
+  if([51,53,55,56,57,61,63,65,66,67,80,81].includes(code))return "rain";
+  if([71,73,75,77,85,86].includes(code))return "snow";
+  if([82,95,96,99].includes(code))return "storm";
+  return "partly";
+}
+
+function weatherSymbol(code,isDay=true){
+  const kind=weatherKind(code,isDay);
+  const title=P.weather(code)[0];
+
+  const open=`<svg class="weather-symbol symbol-${kind}" viewBox="0 0 64 64" role="img" aria-label="${esc(title)}" xmlns="http://www.w3.org/2000/svg">`;
+  const close="</svg>";
+
+  const cloud='<path d="M17 40h31a9 9 0 0 0 0-18 14 14 0 0 0-27-3A11 11 0 0 0 17 40Z" fill="#f8fcff" stroke="#d5e5f2" stroke-width="2.2" stroke-linejoin="round"/>';
+
+  const rays='<g stroke="#eab84e" stroke-width="2.8" stroke-linecap="round"><path d="M28 4v5M28 39v5M6 26h5M45 26h5M12 10l4 4M40 38l4 4M44 10l-4 4M16 38l-4 4"/></g>';
+
+  let art="";
+
+  if(kind==="sun"){
+    art=`${rays}<circle cx="28" cy="26" r="12" fill="#f7c95f" stroke="#e9ad3d" stroke-width="2"/>`;
+
+  }else if(kind==="moon"){
+    art='<path d="M42 9a22 22 0 1 0 13 36A19 19 0 0 1 42 9Z" fill="#e4edff" stroke="#a7c1e5" stroke-width="2"/><path d="M15 13v3M13.5 14.5h3" stroke="#dce9fb" stroke-width="2" stroke-linecap="round"/>';
+
+  }else if(kind==="partly"){
+    art=`<circle cx="42" cy="19" r="9" fill="#f4c65d" stroke="#e8b04b" stroke-width="1.8"/><g stroke="#eab84e" stroke-width="2.2" stroke-linecap="round"><path d="M42 5v4M42 29v4M28 19h4M52 19h4M32 9l3 3M49 26l3 3"/></g>${cloud}`;
+
+  }else if(kind==="cloud"){
+    art=cloud;
+
+  }else if(kind==="fog"){
+    art=`${cloud}<g stroke="#8da8c0" stroke-width="2.5" stroke-linecap="round"><path d="M12 47h39M18 54h30"/></g>`;
+
+  }else if(kind==="rain"){
+    art=`${cloud}<g stroke="#4598d8" stroke-width="3" stroke-linecap="round"><path d="m23 46-3 7M34 46l-3 7M45 46l-3 7"/></g>`;
+
+  }else if(kind==="snow"){
+    art=`${cloud}<g stroke="#64a9dc" stroke-width="2" stroke-linecap="round"><path d="M22 47v9m-4.5-4.5h9m-3.2-3.2-3.6 3.6m0-3.6 3.6 3.6M42 47v9m-4.5-4.5h9m-3.2-3.2-3.6 3.6m0-3.6 3.6 3.6"/></g>`;
+
+  }else{
+    art=`${cloud}<path d="m34 40-7 10h7l-3 9 12-14h-7l3-5Z" fill="#edc35c" stroke="#dca83f" stroke-width="1.5" stroke-linejoin="round"/>`;
+  }
+
+  return open+art+close;
+}
+
+function isDayAtTime(iso){
+  const match=String(iso||"").match(/T(\d{2}):/);
+  if(!match)return true;
+  const hour=Number(match[1]);
+  return hour>=6&&hour<18;
+}
+
+/* =========================================
+   FORMATTING
+========================================= */
 
 function celsius(v){
   return state.unit==="C"
@@ -74,10 +163,34 @@ function status(msg=""){
   $("statusLine").textContent=msg;
 }
 
-async function json(url){
-  const r=await fetch(url);
-  if(!r.ok)throw new Error(`Weather service returned ${r.status}`);
-  return r.json();
+async function json(url,{timeout=18000}={}){
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),timeout);
+
+  try{
+    const r=await fetch(url,{signal:controller.signal});
+
+    if(!r.ok){
+      throw new Error(`Weather service returned ${r.status}`);
+    }
+
+    return await r.json();
+
+  }catch(error){
+
+    if(error.name==="AbortError"){
+      throw new Error("The request timed out. Check your internet connection and try again.");
+    }
+
+    if(error instanceof TypeError){
+      throw new Error("Could not connect to the weather service. Check your internet connection.");
+    }
+
+    throw error;
+
+  }finally{
+    clearTimeout(timer);
+  }
 }
 
 function indian(loc){
@@ -317,7 +430,6 @@ function renderAll(){
    LIVING SKY — TIME + WEATHER ATMOSPHERE
 ========================================= */
 
-// Converts a local ISO date/time into minutes after midnight.
 function skyMinutes(value){
   if(!value)return null;
 
@@ -328,7 +440,6 @@ function skyMinutes(value){
   return Number(match[1])*60+Number(match[2]);
 }
 
-// Determine lighting from the actual sunrise and sunset.
 function getSkyPhase(current,daily){
   const now=skyMinutes(current.time);
   const sunrise=skyMinutes(daily.sunrise?.[0]);
@@ -346,17 +457,14 @@ function getSkyPhase(current,daily){
     return "phase-day";
   }
 
-  // Sunrise transition: 30 minutes before to 60 minutes after.
   if(now>=sunrise-30&&now<sunrise+60){
     return "phase-dawn";
   }
 
-  // Morning: first few hours after sunrise.
   if(now>=sunrise+60&&now<sunrise+240){
     return "phase-morning";
   }
 
-  // Sunset transition: 90 minutes before to 30 minutes after.
   if(now>=sunset-90&&now<sunset+30){
     return "phase-sunset";
   }
@@ -368,7 +476,6 @@ function getSkyPhase(current,daily){
   return "phase-day";
 }
 
-// Convert Open-Meteo weather codes into visual conditions.
 function getSkyCondition(code){
   code=Number(code);
 
@@ -397,7 +504,6 @@ function getSkyCondition(code){
   return "cloudy";
 }
 
-// Create the atmospheric layer once and update it on each forecast.
 function updateLivingSky(current,daily){
   const scene=$("currentScene");
 
@@ -417,10 +523,8 @@ function updateLivingSky(current,daily){
       <div class="sky-sun"></div>
       <div class="sky-moon"></div>
       <div class="sky-stars"></div>
-
       <div class="sky-cloud cloud-one"></div>
       <div class="sky-cloud cloud-two"></div>
-
       <div class="sky-rain"></div>
       <div class="sky-mist"></div>
       <div class="sky-lightning"></div>
@@ -429,10 +533,8 @@ function updateLivingSky(current,daily){
     scene.prepend(sky);
   }
 
-  // Apply time and weather classes to the atmospheric layer.
   sky.className=`sky-atmosphere ${phase} weather-${condition}`;
 
-  // Add cloud intensity based on actual cloud cover.
   const cloudCover=Number(current.cloud_cover)||0;
 
   sky.style.setProperty(
@@ -440,7 +542,6 @@ function updateLivingSky(current,daily){
     Math.max(.15,Math.min(.9,cloudCover/100))
   );
 
-  // Rain intensity responds to actual precipitation.
   const precipitation=Number(current.precipitation)||0;
 
   sky.style.setProperty(
@@ -448,7 +549,6 @@ function updateLivingSky(current,daily){
     Math.max(.25,Math.min(.8,.3+precipitation*.15))
   );
 
-  // Save descriptive attributes for styling and debugging.
   sky.dataset.phase=phase;
   sky.dataset.condition=condition;
   sky.dataset.weatherCode=String(current.weather_code);
@@ -476,7 +576,7 @@ function renderCurrent(){
 
   $("currentTemp").textContent=`${celsius(c.temperature_2m)}°`;
   $("currentCondition").textContent=info[0];
-  $("currentIcon").textContent=info[1];
+  $("currentIcon").innerHTML=weatherSymbol(c.weather_code,c.is_day!==0);
 
   $("feelsLike").textContent=
     `Feels like ${celsius(c.apparent_temperature)}${unit()}`;
@@ -498,11 +598,9 @@ function renderCurrent(){
       timeZone:"Asia/Kolkata"
     }).format(new Date());
 
-  // Preserve the original scene classes.
   $("currentScene").className=
     `current-weather weather-scene ${c.is_day===0?"night":info[2]}`;
 
-  // Update the new living-sky background.
   updateLivingSky(c,d);
 }
 
@@ -567,16 +665,15 @@ function renderHourly(){
 
   h.time.slice(i,i+24).forEach((t,j)=>{
     const n=i+j;
-    const info=P.weather(h.weather_code[n]);
     const el=document.createElement("div");
 
     el.className="hour-item";
 
     el.innerHTML=`
       <div class="hour-time">${j===0?"Now":P.time(t)}</div>
-      <span class="hour-icon">${info[1]}</span>
+      <span class="hour-icon">${weatherSymbol(h.weather_code[n],isDayAtTime(t))}</span>
       <div class="hour-temp">${celsius(h.temperature_2m[n])}°</div>
-      <div class="hour-rain">☂ ${h.precipitation_probability[n]??0}%</div>
+      <div class="hour-rain">${iconSvg("i-droplet","inline-icon")} ${h.precipitation_probability[n]??0}%</div>
     `;
 
     $("hourlyForecast").append(el);
@@ -611,14 +708,14 @@ function renderDaily(){
 
     el.innerHTML=`
       <div class="day-name">${i===0?"Today":P.date(t)}</div>
-      <span class="day-icon">${info[1]}</span>
+      <span class="day-icon">${weatherSymbol(d.weather_code[i],true)}</span>
       <div class="day-condition">${info[0]}</div>
       <div class="day-temps">
         <span>${celsius(d.temperature_2m_max[i])}°</span>
         <span>${celsius(d.temperature_2m_min[i])}°</span>
       </div>
       <div class="temp-bar"><i style="width:${width}%"></i></div>
-      <div class="day-rain">☂ ${d.precipitation_probability_max[i]??0}% rain</div>
+      <div class="day-rain">${iconSvg("i-droplet","inline-icon")} ${d.precipitation_probability_max[i]??0}% rain</div>
     `;
 
     $("dailyForecast").append(el);
@@ -667,8 +764,77 @@ function renderRain(){
 }
 
 /* =========================================
-   SUNRISE AND SUNSET
+   SUNRISE AND SUNSET ANIMATION
 ========================================= */
+
+let sunArcAnimationFrame=null;
+
+function getIndiaMinutes(){
+  const parts=new Intl.DateTimeFormat("en-GB",{
+    timeZone:"Asia/Kolkata",
+    hour:"2-digit",
+    minute:"2-digit",
+    second:"2-digit",
+    hourCycle:"h23"
+  }).formatToParts(new Date());
+
+  const get=type=>Number(parts.find(p=>p.type===type)?.value||0);
+
+  return get("hour")*60+get("minute")+get("second")/60;
+}
+
+function updateSunArc(){
+  const path=$("sunArcPath");
+  const sun=$("sunArcSun");
+
+  if(!path||!sun||!state.weather)return;
+
+  const daily=state.weather.daily;
+
+  const sunrise=skyMinutes(daily.sunrise?.[0]);
+  const sunset=skyMinutes(daily.sunset?.[0]);
+
+  if(!Number.isFinite(sunrise)||!Number.isFinite(sunset)||sunset<=sunrise){
+    sun.style.opacity="0";
+    return;
+  }
+
+  const now=getIndiaMinutes();
+  const daylight=now>=sunrise&&now<=sunset;
+
+  if(!daylight){
+    sun.style.opacity="0";
+    return;
+  }
+
+  const progress=Math.max(0,Math.min(1,(now-sunrise)/(sunset-sunrise)));
+
+  try{
+    const point=path.getPointAtLength(path.getTotalLength()*progress);
+
+    sun.setAttribute("cx",point.x.toFixed(2));
+    sun.setAttribute("cy",point.y.toFixed(2));
+    sun.style.opacity="1";
+
+    sun.setAttribute(
+      "aria-label",
+      `Sun position: ${Math.round(progress*100)} percent from sunrise to sunset`
+    );
+
+  }catch(error){
+    console.warn("SkyCast sun arc could not be updated:",error);
+  }
+}
+
+function animateSunArc(){
+  updateSunArc();
+  sunArcAnimationFrame=requestAnimationFrame(animateSunArc);
+}
+
+function startSunArcAnimation(){
+  if(sunArcAnimationFrame!==null)return;
+  sunArcAnimationFrame=requestAnimationFrame(animateSunArc);
+}
 
 function renderSun(){
   const d=state.weather.daily;
@@ -684,11 +850,15 @@ function renderSun(){
 
   const morningStart=new Date(r.getTime()-30*60000);
   const morningEnd=new Date(r.getTime()+30*60000);
+
   const eveningStart=new Date(s.getTime()-45*60000);
   const eveningEnd=new Date(s.getTime()+15*60000);
 
   $("goldenHours").textContent=
     `Estimated golden-hour windows: morning ${P.time(morningStart.toISOString())}–${P.time(morningEnd.toISOString())}; evening ${P.time(eveningStart.toISOString())}–${P.time(eveningEnd.toISOString())}. Actual light varies with terrain and cloud cover.`;
+
+  updateSunArc();
+  startSunArcAnimation();
 }
 
 /* =========================================
@@ -743,7 +913,7 @@ async function renderAir(){
 }
 
 /* =========================================
-   WEATHER ALERTS
+   WEATHER ALERTS — SVG ICONS
 ========================================= */
 
 function renderAlerts(){
@@ -757,29 +927,29 @@ function renderAlerts(){
   );
 
   if(rain>=70)
-    alerts.push(["☂","Rain likely","A high rain probability is in the next 12 hours. Carry rain protection.","Moderate"]);
+    alerts.push(["i-droplet","Rain likely","A high rain probability is in the next 12 hours. Carry rain protection.","Moderate"]);
 
   if(c.temperature_2m>=38)
-    alerts.push(["☀","High temperature","It is very warm. Drink water and take breaks in shade.","High"]);
+    alerts.push(["i-sun","High temperature","It is very warm. Drink water and take breaks in shade.","High"]);
 
   if(c.temperature_2m<=8)
-    alerts.push(["❄","Cool conditions","Consider an extra layer, especially in the early morning.","Low"]);
+    alerts.push(["i-cloud","Cool conditions","Consider an extra layer, especially in the early morning.","Low"]);
 
   if(c.wind_speed_10m>=35)
-    alerts.push(["≋","Strong wind","Secure loose items and take care while cycling or riding.","Moderate"]);
+    alerts.push(["i-wind","Strong wind","Secure loose items and take care while cycling or riding.","Moderate"]);
 
   if(c.uv_index>=8)
-    alerts.push(["◉","High UV index","Seek shade around midday and use sun protection.","High"]);
+    alerts.push(["i-sun","High UV index","Seek shade around midday and use sun protection.","High"]);
 
   if([95,96,99].includes(c.weather_code))
-    alerts.push(["⛈","Thunderstorm conditions","Postpone exposed outdoor activity and move indoors if thunder is heard.","High"]);
+    alerts.push(["i-alert","Thunderstorm conditions","Postpone exposed outdoor activity and move indoors if thunder is heard.","High"]);
 
   if(!alerts.length)
-    alerts.push(["✦","No notable threshold alerts","No selected alert thresholds are currently met. Keep checking the forecast as conditions change.","Info"]);
+    alerts.push(["i-eye","No notable threshold alerts","No selected alert thresholds are currently met. Keep checking the forecast as conditions change.","Info"]);
 
   $("alertsList").innerHTML=alerts.map(a=>`
     <div class="alert-item">
-      <span class="alert-icon">${a[0]}</span>
+      <span class="alert-icon">${iconSvg(a[0])}</span>
       <div>
         <span class="severity">${a[3]} · Forecast threshold</span>
         <strong>${a[1]}</strong>
@@ -935,7 +1105,8 @@ function renderFavoriteButton(){
   );
 
   $("favoriteCurrent").classList.toggle("saved",yes);
-  $("favoriteCurrent").textContent=yes?"♥":"♡";
+  $("favoriteCurrent").innerHTML=iconSvg("i-heart");
+  $("favoriteCurrent").setAttribute("aria-pressed",String(yes));
 }
 
 function renderFavorites(){
@@ -1033,65 +1204,238 @@ function renderWidgets(){
 }
 
 /* =========================================
-   MAP
+   MAP — LEAFLET WITH FALLBACK
 ========================================= */
 
-function initMap(){
-  if(!window.L){
-    $("mapCaption").textContent=
-      "Map library could not load. Weather data remains available.";
-    return;
+let mapResizeObserver=null;
+let mapResizeFrame=0;
+let leafletRetryPromise=null;
+let mapFallbackActive=false;
+let mapPrimaryLayer=null;
+
+function showMapMessage(message,visible=true){
+  const host=$("weatherMap");
+  if(!host)return;
+
+  let notice=host.querySelector(".map-message");
+
+  if(!notice){
+    notice=document.createElement("div");
+    notice.className="map-message";
+    notice.setAttribute("role","status");
+    notice.setAttribute("aria-live","polite");
+    host.append(notice);
   }
 
-  state.map=L.map("weatherMap",{
-    scrollWheelZoom:false
-  }).setView([22.9734,78.6569],4.5);
+  notice.textContent=message;
+  notice.hidden=!visible;
+}
 
-  L.tileLayer(
-    "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
-    {
-      maxZoom:19,
-      attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+function refreshMapLayout(){
+  if(!state.map)return;
+
+  if(mapResizeFrame){
+    cancelAnimationFrame(mapResizeFrame);
+  }
+
+  mapResizeFrame=requestAnimationFrame(()=>{
+    if(state.map){
+      state.map.invalidateSize({pan:false,animate:false});
     }
-  ).addTo(state.map);
-
-  setTimeout(()=>{
-    state.map.invalidateSize();
-  },250);
-
-  window.addEventListener("resize",()=>{
-    state.map.invalidateSize();
   });
 }
 
+function loadLeafletFallback(){
+  if(window.L)return Promise.resolve(true);
+  if(leafletRetryPromise)return leafletRetryPromise;
+
+  leafletRetryPromise=new Promise(resolve=>{
+    const script=document.createElement("script");
+    script.src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js";
+    script.async=true;
+    script.crossOrigin="anonymous";
+
+    script.onload=()=>resolve(Boolean(window.L));
+    script.onerror=()=>resolve(false);
+
+    document.head.append(script);
+  });
+
+  return leafletRetryPromise;
+}
+
+function activateFallbackTiles(){
+  if(!state.map||mapFallbackActive)return;
+
+  mapFallbackActive=true;
+  showMapMessage("Switching to the backup map service…");
+
+  if(mapPrimaryLayer&&state.map.hasLayer(mapPrimaryLayer)){
+    state.map.removeLayer(mapPrimaryLayer);
+  }
+
+  let errors=0;
+
+  const backup=L.tileLayer(
+    "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
+    {
+      subdomains:"abcd",
+      maxZoom:20,
+      attribution:'&copy; OpenStreetMap contributors &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>'
+    }
+  );
+
+  backup.on("load",()=>{
+    errors=0;
+    showMapMessage("",false);
+  });
+
+  backup.on("tileerror",()=>{
+    errors++;
+
+    if(errors>=4){
+      showMapMessage("Map tiles are unavailable. Check your connection and reload the page.");
+    }
+  });
+
+  backup.addTo(state.map);
+  refreshMapLayout();
+}
+
+async function initMap(){
+  const host=$("weatherMap");
+  if(!host)return;
+
+  if(state.map){
+    refreshMapLayout();
+    return;
+  }
+
+  if(!window.L){
+    showMapMessage("Loading map library…");
+
+    const loaded=await loadLeafletFallback();
+
+    if(!loaded||!window.L){
+      showMapMessage("The map library could not load. Check your connection and refresh the page.");
+      $("mapCaption").textContent="Map unavailable · Weather information can still load";
+      return;
+    }
+  }
+
+  try{
+    state.map=L.map(host,{
+      scrollWheelZoom:false,
+      preferCanvas:true,
+      zoomControl:true,
+      zoomSnap:.5,
+      minZoom:3,
+      maxZoom:19
+    }).setView([22.9734,78.6569],4.5);
+
+    state.map.attributionControl.setPrefix(false);
+
+    let primaryLoaded=false;
+    let primaryErrors=0;
+
+    mapPrimaryLayer=L.tileLayer(
+      "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+      {
+        subdomains:["a","b","c"],
+        maxZoom:19,
+        attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
+      }
+    );
+
+    showMapMessage("Loading map tiles…");
+
+    mapPrimaryLayer.on("load",()=>{
+      primaryLoaded=true;
+      showMapMessage("",false);
+    });
+
+    mapPrimaryLayer.on("tileerror",()=>{
+      primaryErrors++;
+      if(primaryErrors>=4)activateFallbackTiles();
+    });
+
+    mapPrimaryLayer.addTo(state.map);
+
+    setTimeout(()=>{
+      if(!primaryLoaded&&!mapFallbackActive){
+        activateFallbackTiles();
+      }
+    },9000);
+
+    if("ResizeObserver" in window){
+      if(mapResizeObserver){
+        mapResizeObserver.disconnect();
+      }
+
+      mapResizeObserver=new ResizeObserver(refreshMapLayout);
+      mapResizeObserver.observe(host);
+    }
+
+    window.addEventListener("resize",refreshMapLayout,{passive:true});
+    window.addEventListener("orientationchange",refreshMapLayout,{passive:true});
+
+    document.addEventListener("visibilitychange",()=>{
+      if(!document.hidden)refreshMapLayout();
+    });
+
+    state.map.whenReady(()=>{
+      refreshMapLayout();
+      setTimeout(refreshMapLayout,250);
+      setTimeout(refreshMapLayout,800);
+    });
+
+  }catch(error){
+    console.error("SkyCast map initialization failed:",error);
+
+    showMapMessage("The map could not start. Refresh the page or check the browser console.");
+
+    $("mapCaption").textContent=
+      "Map unavailable · Weather information can still load";
+  }
+}
+
 function updateMap(){
-  if(!state.map||!state.location)return;
+  if(!state.location)return;
 
-  const l=state.location;
-  const point=[l.latitude,l.longitude];
+  if(!state.map){
+    $("mapCaption").textContent=
+      "Map unavailable · Selected weather location is still active";
+    return;
+  }
 
-  state.map.setView(point,12,{
-    animate:true
+  const loc=state.location;
+  const point=[loc.latitude,loc.longitude];
+
+  state.map.setView(point,11,{
+    animate:true,
+    duration:.6
   });
 
   if(state.marker){
-    state.marker.remove();
+    state.map.removeLayer(state.marker);
   }
 
-  state.marker=L.marker(point)
+  state.marker=L.marker(point,{
+    title:`${loc.name}, India`,
+    alt:`Selected weather location: ${loc.name}`,
+    riseOnHover:true
+  })
     .addTo(state.map)
-    .bindPopup(`
-      <b>${esc(l.name)}</b><br>
-      ${esc(locationDetails(l))}
-    `)
-    .openPopup();
+    .bindPopup(
+      `<strong>${esc(loc.name)}</strong><br>${esc(locationDetails(loc))}`
+    );
+
+  state.marker.openPopup();
 
   $("mapCaption").textContent=
-    `${l.name}${l.admin2?", "+l.admin2:""}${l.admin1?", "+l.admin1:""}, India · Selected location`;
+    `${loc.name}${loc.admin2?", "+loc.admin2:""}${loc.admin1?", "+loc.admin1:""}, India · Selected location`;
 
-  setTimeout(()=>{
-    state.map.invalidateSize();
-  },200);
+  refreshMapLayout();
 }
 
 /* =========================================
@@ -1202,6 +1546,10 @@ async function compareCity(){
 ========================================= */
 
 function botAnswer(q){
+  if(!state.weather||!state.location){
+    return "Weather data is still loading. Please try again in a moment.";
+  }
+
   const s=q.toLowerCase();
   const c=state.weather.current;
   const d=state.weather.daily;
@@ -1289,6 +1637,11 @@ function voiceInput(){
 ========================================= */
 
 async function loadArchive(){
+  if(!state.location){
+    $("historicalResult").textContent="Select a location first.";
+    return;
+  }
+
   const end=new Date();
   end.setDate(end.getDate()-1);
 
@@ -1338,6 +1691,12 @@ async function enableNotifications(){
   if(!("Notification" in window)){
     $("notificationStatus").textContent=
       "This browser does not support notifications.";
+    return;
+  }
+
+  if(!state.weather||!state.location){
+    $("notificationStatus").textContent=
+      "Weather data is still loading. Try again shortly.";
     return;
   }
 
@@ -1393,7 +1752,11 @@ function initUnit(){
   $("unitToggle").addEventListener("click",()=>{
     state.unit=state.unit==="C"?"F":"C";
 
-    localStorage.setItem(STORE.unit,state.unit);
+    try{
+      localStorage.setItem(STORE.unit,state.unit);
+    }catch(error){
+      console.warn("SkyCast could not save the temperature unit:",error);
+    }
 
     render();
 
@@ -1402,21 +1765,35 @@ function initUnit(){
 }
 
 function initTheme(){
-  if(localStorage.getItem(STORE.theme)==="dark"){
+  if(readText(STORE.theme,"light")==="dark"){
     document.body.classList.add("dark");
   }
 
-  $("themeToggle").textContent=
-    document.body.classList.contains("dark")?"☀":"☾";
+  const render=()=>{
+    const dark=document.body.classList.contains("dark");
+
+    $("themeToggle").innerHTML=iconSvg(dark?"i-sun-small":"i-moon");
+
+    $("themeToggle").setAttribute(
+      "aria-label",
+      dark?"Switch to light mode":"Switch to dark mode"
+    );
+  };
+
+  render();
 
   $("themeToggle").onclick=()=>{
     document.body.classList.toggle("dark");
 
     const dark=document.body.classList.contains("dark");
 
-    localStorage.setItem(STORE.theme,dark?"dark":"light");
+    try{
+      localStorage.setItem(STORE.theme,dark?"dark":"light");
+    }catch(error){
+      console.warn("SkyCast could not save the theme preference:",error);
+    }
 
-    $("themeToggle").textContent=dark?"☀":"☾";
+    render();
   };
 }
 
@@ -1427,6 +1804,9 @@ function renderChartPlaceholder(){}
 ========================================= */
 
 function bind(){
+
+  /* City search */
+
   $("searchForm").addEventListener("submit",async e=>{
     e.preventDefault();
 
@@ -1464,6 +1844,8 @@ function bind(){
     }
   });
 
+  /* Browser geolocation */
+
   $("useLocation").onclick=()=>{
     if(!navigator.geolocation){
       status("Geolocation is not supported by this browser.");
@@ -1499,6 +1881,8 @@ function bind(){
     );
   };
 
+  /* Weather actions */
+
   $("refreshWeather").onclick=()=>{
     if(state.location)loadLocation(state.location);
   };
@@ -1510,6 +1894,8 @@ function bind(){
   $("compareCity").addEventListener("keydown",e=>{
     if(e.key==="Enter")compareCity();
   });
+
+  /* SkyBot chat */
 
   $("chatForm").onsubmit=e=>{
     e.preventDefault();
@@ -1527,6 +1913,59 @@ function bind(){
   });
 
   $("voiceButton").onclick=voiceInput;
+
+  /* Floating SkyBot controls */
+
+  const botToggle=$("skybotToggle");
+  const botPanel=$("skybotPanel");
+  const botClose=$("skybotClose");
+
+  if(botToggle&&botPanel&&botClose){
+
+    function setSkyBotOpen(open){
+      botPanel.hidden=!open;
+
+      botToggle.setAttribute(
+        "aria-expanded",
+        String(open)
+      );
+
+      botToggle.setAttribute(
+        "aria-label",
+        open?"Close SkyBot assistant":"Open SkyBot assistant"
+      );
+
+      if(open){
+        setTimeout(()=>$("chatInput").focus(),120);
+      }
+    }
+
+    botToggle.addEventListener("click",()=>{
+      setSkyBotOpen(botPanel.hidden);
+    });
+
+    botClose.addEventListener("click",()=>{
+      setSkyBotOpen(false);
+    });
+
+    document.addEventListener("keydown",e=>{
+      if(e.key==="Escape"&&!botPanel.hidden){
+        setSkyBotOpen(false);
+      }
+    });
+
+    document.addEventListener("click",e=>{
+      if(
+        !botPanel.hidden&&
+        !botPanel.contains(e.target)&&
+        !botToggle.contains(e.target)
+      ){
+        setSkyBotOpen(false);
+      }
+    });
+  }
+
+  /* Add weather widget */
 
   $("addWidget").onclick=async()=>{
     const q=$("widgetCity").value.trim();
@@ -1554,6 +1993,8 @@ function bind(){
     }
   };
 
+  /* History and notifications */
+
   $("clearHistory").onclick=()=>{
     state.history=[];
     save(STORE.history,[]);
@@ -1563,15 +2004,56 @@ function bind(){
   $("loadHistorical").onclick=loadArchive;
   $("enableNotifications").onclick=enableNotifications;
 
-  document.querySelectorAll(".main-nav a").forEach(a=>{
-    a.addEventListener("click",()=>{
-      document.querySelectorAll(".main-nav a").forEach(x=>
-        x.classList.remove("active")
-      );
+  /* Smart top navigation */
 
-      a.classList.add("active");
+  const navLinks=[...document.querySelectorAll(".main-nav a")];
+
+  const navSections=navLinks
+    .map(link=>document.querySelector(link.getAttribute("href")))
+    .filter(Boolean);
+
+  function setActiveNav(id){
+    navLinks.forEach(link=>{
+      const active=link.getAttribute("href")===`#${id}`;
+
+      link.classList.toggle("active",active);
+
+      if(active){
+        link.setAttribute("aria-current","location");
+      }else{
+        link.removeAttribute("aria-current");
+      }
+    });
+  }
+
+  navLinks.forEach(link=>{
+    link.addEventListener("click",()=>{
+      const id=link.getAttribute("href").slice(1);
+      setActiveNav(id);
     });
   });
+
+  if("IntersectionObserver" in window&&navSections.length){
+
+    const navObserver=new IntersectionObserver(entries=>{
+
+      const visible=entries
+        .filter(entry=>entry.isIntersecting)
+        .sort((a,b)=>b.intersectionRatio-a.intersectionRatio)[0];
+
+      if(visible){
+        setActiveNav(visible.target.id);
+      }
+
+    },{
+      rootMargin:"-20% 0px -65% 0px",
+      threshold:[0,.15,.3,.5]
+    });
+
+    navSections.forEach(section=>{
+      navObserver.observe(section);
+    });
+  }
 }
 
 /* =========================================
@@ -1587,7 +2069,7 @@ async function init(){
   renderHistory();
   renderWidgets();
 
-  initMap();
+  await initMap();
 
   try{
     const locs=await searchIndia("Kolkata");

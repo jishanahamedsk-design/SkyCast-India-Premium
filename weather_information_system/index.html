@@ -1,262 +1,1199 @@
 
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#eef4fb">
-  <meta name="description" content="SkyCast India Premium — clear, useful weather for locations across India.">
-  <title>SkyCast India Premium — Weather made simple</title>
+  <meta name="description" content="SkyCast India Premium - Weather information for locations across India.">
+
+  <title>SkyCast India Premium | Weather made simple</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+    onerror="this.onerror=null;this.href='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css'"
+  >
+
   <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
+
+<!-- SVG ICON LIBRARY -->
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+
+  <symbol id="i-search" viewBox="0 0 24 24">
+    <circle cx="11" cy="11" r="7"/>
+    <path d="m16 16 5 5"/>
+  </symbol>
+
+  <symbol id="i-sun" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="4"/>
+    <path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42"/>
+  </symbol>
+
+  <symbol id="i-cloud" viewBox="0 0 24 24">
+    <path d="M20 16.2a4.5 4.5 0 0 0-3.4-7.5 6 6 0 0 0-11.5 1.8A4 4 0 0 0 6 18h12"/>
+  </symbol>
+
+  <symbol id="i-map" viewBox="0 0 24 24">
+    <path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3z"/>
+    <path d="M9 3v15M15 6v15"/>
+  </symbol>
+
+  <symbol id="i-wind" viewBox="0 0 24 24">
+    <path d="M3 8h13a3 3 0 1 0-3-3M2 12h17a3 3 0 1 1-3 3M4 16h7"/>
+  </symbol>
+
+  <symbol id="i-droplet" viewBox="0 0 24 24">
+    <path d="M12 2.5S5 11 5 15a7 7 0 0 0 14 0c0-4-7-12.5-7-12.5z"/>
+  </symbol>
+
+  <symbol id="i-eye" viewBox="0 0 24 24">
+    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/>
+    <circle cx="12" cy="12" r="3"/>
+  </symbol>
+
+  <symbol id="i-gauge" viewBox="0 0 24 24">
+    <path d="M4 19a9 9 0 1 1 16 0"/>
+    <path d="m12 13 4-5M5 19h14"/>
+  </symbol>
+
+  <symbol id="i-refresh" viewBox="0 0 24 24">
+    <path d="M20 7v5h-5M4 17v-5h5"/>
+    <path d="M5.6 9a7 7 0 0 1 11.8-2L20 12M4 12l2.6 5a7 7 0 0 0 11.8-2"/>
+  </symbol>
+
+  <symbol id="i-heart" viewBox="0 0 24 24">
+    <path d="M20.8 4.8a5.5 5.5 0 0 0-7.8 0L12 5.9l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.3 1-1.1a5.5 5.5 0 0 0 0-7.8z"/>
+  </symbol>
+
+  <symbol id="i-location" viewBox="0 0 24 24">
+    <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0z"/>
+    <circle cx="12" cy="10" r="2.5"/>
+  </symbol>
+
+  <symbol id="i-moon" viewBox="0 0 24 24">
+    <path d="M20.5 15A8.5 8.5 0 0 1 9 3.5 9 9 0 1 0 20.5 15z"/>
+  </symbol>
+
+  <symbol id="i-sun-small" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="4"/>
+    <path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M19 5l-1.5 1.5M6.5 17.5 5 19"/>
+  </symbol>
+
+  <symbol id="i-arrow" viewBox="0 0 24 24">
+    <path d="M5 12h14M13 5l7 7-7 7"/>
+  </symbol>
+
+  <symbol id="i-mic" viewBox="0 0 24 24">
+    <rect x="9" y="3" width="6" height="12" rx="3"/>
+    <path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/>
+  </symbol>
+
+  <symbol id="i-camera" viewBox="0 0 24 24">
+    <path d="M3 7h4l2-3h6l2 3h4v13H3z"/>
+    <circle cx="12" cy="13" r="4"/>
+  </symbol>
+
+  <symbol id="i-clock" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="9"/>
+    <path d="M12 7v5l4 2"/>
+  </symbol>
+
+  <symbol id="i-grid" viewBox="0 0 24 24">
+    <rect x="3" y="3" width="8" height="8" rx="1"/>
+    <rect x="13" y="3" width="8" height="8" rx="1"/>
+    <rect x="3" y="13" width="8" height="8" rx="1"/>
+    <rect x="13" y="13" width="8" height="8" rx="1"/>
+  </symbol>
+
+  <symbol id="i-alert" viewBox="0 0 24 24">
+    <path d="m12 3 10 18H2L12 3z"/>
+    <path d="M12 9v5M12 17v.01"/>
+  </symbol>
+
+</svg>
+
+
 <div class="app-shell">
+
+  <!-- HEADER -->
   <header class="topbar">
-    <a class="brand" href="#" aria-label="SkyCast home"><span class="brand-symbol">✳</span><span>skycast <b>india</b></span></a>
+
+    <a class="brand" href="#overview" aria-label="SkyCast India home">
+
+      <span class="brand-symbol">
+        <svg class="icon"><use href="#i-sun"/></svg>
+      </span>
+
+      <span>skycast <b>india</b></span>
+
+    </a>
+
+
     <nav class="main-nav" aria-label="Main navigation">
+
       <a href="#overview" class="active">Overview</a>
+
       <a href="#forecast">Forecast</a>
+
       <a href="#map-section">Map</a>
+
       <a href="#insights">Insights</a>
+
     </nav>
+
+
     <div class="header-actions">
-      <button class="icon-button" id="themeToggle" aria-label="Toggle theme" title="Toggle light/dark theme">☾</button>
-      <button class="unit-toggle" id="unitToggle" aria-label="Toggle temperature unit"><span class="chosen">°C</span><span>°F</span></button>
+
+      <button
+        class="icon-button"
+        id="themeToggle"
+        type="button"
+        aria-label="Toggle dark mode"
+        title="Toggle theme"
+      >
+        <svg class="icon"><use href="#i-moon"/></svg>
+      </button>
+
+      <button
+        class="unit-toggle"
+        id="unitToggle"
+        type="button"
+        aria-label="Toggle temperature unit"
+      >
+        <span class="chosen">°C</span>
+        <span>°F</span>
+      </button>
+
     </div>
+
   </header>
 
+
   <main>
+
+    <!-- HERO -->
     <section class="hero" id="overview">
+
       <div class="hero-copy">
-        <p class="eyebrow">WEATHER MADE SIMPLE. EVERYWHERE IN INDIA.</p>
-        <h1>Know your sky.<br><em>Plan your day.</em></h1>
-        <p class="hero-sub">Thoughtful forecasts and practical insights for wherever life takes you.</p>
+
+        <p class="eyebrow">
+          WEATHER MADE SIMPLE. EVERYWHERE IN INDIA.
+        </p>
+
+        <h1>
+          Know your sky.<br>
+          <em>Plan your day.</em>
+        </h1>
+
+        <p class="hero-sub">
+          Thoughtful forecasts and practical insights for wherever life takes you.
+        </p>
+
       </div>
+
+
       <div class="hero-date">
-        <span class="live-indicator"></span>
-        <span id="liveClock">INDIA STANDARD TIME</span>
-        <strong id="todayDate">Loading date…</strong>
+
+        <div class="search-tools">
+
+          <form class="search-form" id="searchForm">
+
+            <svg class="icon">
+              <use href="#i-search"/>
+            </svg>
+
+            <input
+              id="citySearch"
+              type="search"
+              placeholder="Search an Indian city..."
+              autocomplete="off"
+              aria-label="Search Indian location"
+              required
+            >
+
+            <button
+              class="primary-button"
+              type="submit"
+              id="searchButton"
+            >
+              Find weather
+              <svg class="icon"><use href="#i-arrow"/></svg>
+            </button>
+
+          </form>
+
+
+          <button class="outline-button location-button" id="useLocation" type="button">
+            <svg class="icon"><use href="#i-location"/></svg>
+            My location
+          </button>
+
+
+          <div class="search-results" id="searchResults" hidden></div>
+
+        </div>
+
+
+        <div class="date-display">
+          <span class="live-indicator"></span>
+
+          <span id="liveClock">INDIA STANDARD TIME</span>
+
+          <strong id="todayDate">Loading date...</strong>
+        </div>
+
       </div>
+
     </section>
 
-    <section class="search-tools">
-      <form class="search-form" id="searchForm">
-        <span class="search-glass">⌕</span>
-        <input id="citySearch" type="search" placeholder="Search an Indian city, town or district…" autocomplete="off" aria-label="Search an Indian location" required>
-        <button class="primary-button" type="submit" id="searchButton">Find weather <span>↗</span></button>
-      </form>
-      <button class="outline-button" id="useLocation"><span>◎</span> Use my location</button>
-      <div class="search-results" id="searchResults" hidden></div>
-    </section>
+
     <p class="status-line" id="statusLine" role="status" aria-live="polite"></p>
 
+
+    <!-- CURRENT WEATHER + HIGHLIGHTS -->
     <section class="main-grid">
+
+
+      <!-- CURRENT WEATHER -->
       <article class="current-weather weather-scene panel" id="currentScene">
+
         <div class="current-top">
+
           <div>
+
             <span class="eyebrow light">CURRENT CONDITIONS</span>
-            <h2 id="placeTitle">Kolkata</h2>
+
+            <h2>
+              <svg class="icon location-icon"><use href="#i-location"/></svg>
+              <span id="placeTitle">Kolkata</span>
+            </h2>
+
             <p id="placeSubtitle">West Bengal, India</p>
+
           </div>
+
+
           <div class="current-actions">
-            <button class="round-button" id="refreshWeather" title="Refresh weather" aria-label="Refresh weather">↻</button>
-            <button class="round-button" id="favoriteCurrent" title="Save favourite" aria-label="Save favourite">♡</button>
+
+            <button
+              class="round-button"
+              id="refreshWeather"
+              type="button"
+              title="Refresh weather"
+              aria-label="Refresh weather"
+            >
+              <svg class="icon"><use href="#i-refresh"/></svg>
+            </button>
+
+
+            <button
+              class="round-button"
+              id="favoriteCurrent"
+              type="button"
+              title="Save favourite"
+              aria-label="Save favourite"
+            >
+              <svg class="icon"><use href="#i-heart"/></svg>
+            </button>
+
           </div>
+
         </div>
+
+
         <div class="current-center">
+
           <div>
+
             <div class="big-temp" id="currentTemp">--°</div>
-            <div class="condition-text" id="currentCondition">Getting the latest sky report…</div>
-            <div class="feels-text" id="feelsLike">Feels like --°</div>
+
+            <div class="condition-text" id="currentCondition">
+              Loading weather...
+            </div>
+
+            <div class="feels-text" id="feelsLike">
+              Feels like --°
+            </div>
+
           </div>
-          <div class="hero-weather-icon" id="currentIcon" aria-hidden="true">☀</div>
+
+
+          <div class="hero-weather-icon" id="currentIcon" aria-hidden="true"></div>
+
         </div>
+
+
         <div class="current-bottom">
-          <div><small>HIGH / LOW</small><strong id="highLow">--° / --°</strong></div>
-          <div><small>LOCAL TIME</small><strong id="localTime">--:--</strong></div>
-          <div><small>WEATHER STATION</small><strong>Open-Meteo</strong></div>
+
+          <div>
+            <small>HIGH / LOW</small>
+            <strong id="highLow">--° / --°</strong>
+          </div>
+
+          <div>
+            <small>LOCAL TIME</small>
+            <strong id="localTime">--:--</strong>
+          </div>
+
+          <div>
+            <small>WEATHER DATA</small>
+            <strong>Open-Meteo</strong>
+          </div>
+
         </div>
+
       </article>
 
+
+
+      <!-- WEATHER HIGHLIGHTS -->
       <article class="highlights panel">
+
         <div class="section-head">
-          <div><span class="eyebrow">THE DETAILS</span><h2>Weather highlights</h2></div>
-          <span class="section-mark">✳</span>
+
+          <div>
+            <span class="eyebrow">THE DETAILS</span>
+            <h2>Weather highlights</h2>
+          </div>
+
+          <a href="#insights" class="section-action">
+            View details
+            <svg class="icon"><use href="#i-arrow"/></svg>
+          </a>
+
         </div>
+
+
         <div class="highlight-grid">
-          <div class="highlight"><span class="highlight-icon">◌</span><span>Humidity</span><strong id="humidity">--</strong><small>Relative humidity</small></div>
-          <div class="highlight"><span class="highlight-icon">↗</span><span>Wind</span><strong id="wind">--</strong><small id="windDirection">Speed & direction</small></div>
-          <div class="highlight"><span class="highlight-icon">☼</span><span>UV index</span><strong id="uv">--</strong><small id="uvLabel">Sun exposure</small></div>
-          <div class="highlight"><span class="highlight-icon">◉</span><span>Pressure</span><strong id="pressure">--</strong><small>Mean sea-level</small></div>
-          <div class="highlight"><span class="highlight-icon">☁</span><span>Cloud cover</span><strong id="cloud">--</strong><small>Sky coverage</small></div>
-          <div class="highlight"><span class="highlight-icon">◍</span><span>Visibility</span><strong id="visibility">--</strong><small>Estimated range</small></div>
-          <div class="highlight"><span class="highlight-icon">☂</span><span>Rain chance</span><strong id="rainChance">--</strong><small>Next hours</small></div>
-          <div class="highlight"><span class="highlight-icon">≋</span><span>Wind gusts</span><strong id="gusts">--</strong><small>Peak gust speed</small></div>
+
+          <div class="highlight">
+            <span class="highlight-icon">
+              <svg class="icon"><use href="#i-droplet"/></svg>
+            </span>
+            <span>Humidity</span>
+            <strong id="humidity">--</strong>
+            <small>Relative humidity</small>
+          </div>
+
+
+          <div class="highlight">
+            <span class="highlight-icon">
+              <svg class="icon"><use href="#i-wind"/></svg>
+            </span>
+            <span>Wind</span>
+            <strong id="wind">--</strong>
+            <small id="windDirection">Speed & direction</small>
+          </div>
+
+
+          <div class="highlight">
+            <span class="highlight-icon">
+              <svg class="icon"><use href="#i-sun"/></svg>
+            </span>
+            <span>UV index</span>
+            <strong id="uv">--</strong>
+            <small id="uvLabel">Sun exposure</small>
+          </div>
+
+
+          <div class="highlight">
+            <span class="highlight-icon">
+              <svg class="icon"><use href="#i-gauge"/></svg>
+            </span>
+            <span>Pressure</span>
+            <strong id="pressure">--</strong>
+            <small>Mean sea-level</small>
+          </div>
+
+
+          <div class="highlight">
+            <span class="highlight-icon">
+              <svg class="icon"><use href="#i-cloud"/></svg>
+            </span>
+            <span>Cloud cover</span>
+            <strong id="cloud">--</strong>
+            <small>Sky coverage</small>
+          </div>
+
+
+          <div class="highlight">
+            <span class="highlight-icon">
+              <svg class="icon"><use href="#i-eye"/></svg>
+            </span>
+            <span>Visibility</span>
+            <strong id="visibility">--</strong>
+            <small>Estimated range</small>
+          </div>
+
+
+          <div class="highlight">
+            <span class="highlight-icon">
+              <svg class="icon"><use href="#i-droplet"/></svg>
+            </span>
+            <span>Rain chance</span>
+            <strong id="rainChance">--</strong>
+            <small>Next hours</small>
+          </div>
+
+
+          <div class="highlight">
+            <span class="highlight-icon">
+              <svg class="icon"><use href="#i-wind"/></svg>
+            </span>
+            <span>Wind gusts</span>
+            <strong id="gusts">--</strong>
+            <small>Peak gust speed</small>
+          </div>
+
         </div>
+
       </article>
+
     </section>
 
+
+
+    <!-- FORECAST -->
     <section class="section-block" id="forecast">
+
       <div class="section-head section-head-row">
-        <div><span class="eyebrow">PLAN AHEAD</span><h2>Forecast</h2></div>
+
+        <div>
+          <span class="eyebrow">PLAN AHEAD</span>
+          <h2>Forecast</h2>
+        </div>
+
         <span class="muted-note">Local time · Asia/Kolkata</span>
+
       </div>
+
+
+      <!-- HOURLY FORECAST -->
       <article class="panel hourly-panel">
-        <div class="section-head"><h3>Next 24 hours</h3><span class="muted-note">Hourly outlook</span></div>
-        <div class="hourly-strip" id="hourlyForecast"><div class="loading-line">Loading hourly forecast…</div></div>
+
+        <div class="section-head">
+          <h3>Next 24 hours</h3>
+          <span class="muted-note">Hourly outlook</span>
+        </div>
+
+        <div class="hourly-strip" id="hourlyForecast">
+          <div class="loading-line">Loading hourly forecast...</div>
+        </div>
+
       </article>
+
+
+      <!-- DAILY FORECAST -->
       <div class="daily-grid" id="dailyForecast">
-        <div class="loading-card"></div><div class="loading-card"></div><div class="loading-card"></div><div class="loading-card"></div><div class="loading-card"></div><div class="loading-card"></div><div class="loading-card"></div>
+
+        <div class="loading-card"></div>
+        <div class="loading-card"></div>
+        <div class="loading-card"></div>
+        <div class="loading-card"></div>
+        <div class="loading-card"></div>
+        <div class="loading-card"></div>
+        <div class="loading-card"></div>
+
       </div>
+
     </section>
 
+
+
+    <!-- RAIN + SUNRISE -->
     <section class="section-block split-grid">
+
+
+      <!-- RAIN TIMELINE -->
       <article class="panel" id="rainPanel">
-        <div class="section-head"><div><span class="eyebrow">PRECIPITATION</span><h2>Rain timeline</h2></div><span class="pill" id="rainSummary">Next 24 hours</span></div>
+
+        <div class="section-head">
+
+          <div>
+            <span class="eyebrow">PRECIPITATION</span>
+            <h2>Rain timeline</h2>
+          </div>
+
+          <span class="pill" id="rainSummary">Next 24 hours</span>
+
+        </div>
+
         <div id="rainTimeline" class="rain-timeline"></div>
+
       </article>
+
+
+
+      <!-- SUNRISE AND SUNSET -->
       <article class="panel sun-panel">
-        <div class="section-head"><div><span class="eyebrow">MAKE THE MOST OF DAYLIGHT</span><h2>Sunrise & sunset</h2></div><span class="sun-icon">☼</span></div>
-        <div class="sun-arc"><div class="arc-line"></div><span class="arc-sun"></span></div>
-        <div class="sun-times">
-          <div><small>Sunrise</small><strong id="sunrise">--:--</strong></div>
-          <div><small>Sunset</small><strong id="sunset">--:--</strong></div>
+
+        <div class="section-head">
+
+          <div>
+            <span class="eyebrow">MAKE THE MOST OF DAYLIGHT</span>
+            <h2>Sunrise & sunset</h2>
+          </div>
+
+          <svg class="icon sun-section-icon"><use href="#i-sun"/></svg>
+
         </div>
-        <p class="sun-note" id="goldenHours">Golden hour estimates will appear here.</p>
-      </article>
-    </section>
 
-    <section class="section-block" id="map-section">
-      <div class="section-head section-head-row">
-        <div><span class="eyebrow">EXPLORE THE REGION</span><h2>India weather map</h2></div>
-        <span class="muted-note">Pan and zoom to explore</span>
-      </div>
-      <article class="panel map-panel">
-        <div id="weatherMap" aria-label="Map showing selected Indian location"></div>
-        <div class="map-caption">
-          <span class="map-pin">●</span>
-          <span id="mapCaption">Selected location</span>
-          <span class="map-disclaimer">OpenStreetMap · Map markers show selected places, not live radar.</span>
-        </div>
-      </article>
-    </section>
 
-    <section class="section-block split-grid" id="insights">
-      <article class="panel air-panel">
-        <div class="section-head"><div><span class="eyebrow">BREATHE A LITTLE EASIER</span><h2>Air quality</h2></div><span class="pill">Open-Meteo · US AQI</span></div>
-        <div class="air-main">
-          <div class="aqi-number" id="aqiValue">--</div>
-          <div><strong id="aqiLabel">Checking air quality</strong><p id="aqiDescription">Air quality information will appear here.</p></div>
-        </div>
-        <div class="pollutant-grid">
-          <div><small>PM2.5</small><strong id="pm25">--</strong></div>
-          <div><small>PM10</small><strong id="pm10">--</strong></div>
-          <div><small>CO</small><strong id="co">--</strong></div>
-          <div><small>NO₂</small><strong id="no2">--</strong></div>
-          <div><small>O₃</small><strong id="ozone">--</strong></div>
-        </div>
-        <p class="fine-print" id="pollenInfo">AQI uses the provider's US AQI scale. Pollen measurements may not be available for Indian locations.</p>
-      </article>
+        
+<div class="sun-arc">
 
-      <article class="panel alerts-panel">
-        <div class="section-head"><div><span class="eyebrow">A HEADS-UP FOR TODAY</span><h2>Weather alerts</h2></div><span class="pill neutral-pill">App-generated</span></div>
-        <div id="alertsList" class="alerts-list"><p class="muted-note">Checking forecast conditions…</p></div>
-        <p class="fine-print">These are automated suggestions based on forecast thresholds, not official government warnings.</p>
-      </article>
-    </section>
+  <svg
+    class="sun-path-svg"
+    viewBox="0 0 300 130"
+    preserveAspectRatio="none"
+    aria-label="Animated sun position from sunrise to sunset"
+    role="img"
+  >
 
-    <section class="section-block split-grid">
-      <article class="panel assistant-panel">
-        <div class="section-head"><div><span class="eyebrow">A LITTLE WEATHER KNOW-HOW</span><h2>SkyBot assistant</h2></div><span class="bot-mark">✳</span></div>
-        <div class="chat-log" id="chatLog"><div class="bot-message">Hi! I'm SkyBot. Ask me about rain, what to wear, travel conditions or today's weather.</div></div>
-        <div class="suggestion-row">
-          <button class="suggestion" data-question="Will it rain today?">Rain today?</button>
-          <button class="suggestion" data-question="What should I wear?">What should I wear?</button>
-          <button class="suggestion" data-question="Is it good for outdoor activities?">Outdoor plans?</button>
-        </div>
-        <form class="chat-form" id="chatForm">
-          <input id="chatInput" placeholder="Ask about your local weather…" aria-label="Ask SkyBot">
-          <button type="submit">Ask ↗</button>
-          <button type="button" class="mic-button" id="voiceButton" title="Voice input" aria-label="Voice input">🎙</button>
-        </form>
-        <p class="fine-print">SkyBot uses rules and the weather data loaded on this page. It is not a generative AI service.</p>
-      </article>
+    <path
+      id="sunArcPath"
+      class="sun-arc-path"
+      d="M 12 112 Q 150 -22 288 112"
+      fill="none"
+      pathLength="100"
+    />
 
-      <article class="panel clothing-panel">
-        <div class="section-head"><div><span class="eyebrow">DRESS FOR THE DAY</span><h2>What to wear</h2></div><span class="clothes-icon">♧</span></div>
-        <div class="clothing-result" id="clothingResult"><p>Clothing suggestions will appear with the forecast.</p></div>
-        <div class="planner-divider"></div>
-        <div class="section-head"><div><span class="eyebrow">GET OUTSIDE, IF IT SUITS</span><h3>Activity planner</h3></div></div>
-        <div id="activityList" class="activity-list"><p>Activity ideas will appear here.</p></div>
-      </article>
-    </section>
+    <circle
+      id="sunArcSun"
+      class="sun-arc-sun"
+      cx="12"
+      cy="112"
+      r="9"
+    />
 
-    <section class="section-block split-grid">
-      <article class="panel compare-panel">
-        <div class="section-head"><div><span class="eyebrow">TWO PLACES, ONE VIEW</span><h2>City comparison</h2></div></div>
-        <div class="compare-controls">
-          <input id="compareCity" placeholder="Search another Indian city" aria-label="City to compare">
-          <button id="compareButton" class="primary-button">Compare</button>
-        </div>
-        <div id="compareResults" class="compare-results"><p class="empty-copy">Compare your current location with another Indian place.</p></div>
-      </article>
+  </svg>
 
-      <article class="panel golden-panel">
-        <div class="section-head"><div><span class="eyebrow">FOR THE CREATIVE EYE</span><h2>Photography planner</h2></div><span class="camera-icon">◉</span></div>
-        <div id="photoPlanner"><p>Sunrise, sunset and cloud conditions will guide your photo window.</p></div>
-        <div class="planner-divider"></div>
-        <div class="section-head"><div><span class="eyebrow">RECENTLY VIEWED</span><h3>Weather history</h3></div><button class="text-button" id="clearHistory">Clear</button></div>
-        <div id="historyList" class="history-list"></div>
-      </article>
-    </section>
-
-    <section class="section-block split-grid">
-      <article class="panel favorites-panel">
-        <div class="section-head"><div><span class="eyebrow">YOUR PLACES</span><h2>Favourite cities</h2></div><span class="pill" id="favoriteCount">0 saved</span></div>
-        <div id="favoritesList" class="saved-list"><p class="empty-copy">Tap the heart on a city to save it here.</p></div>
-      </article>
-      <article class="panel widget-panel">
-        <div class="section-head"><div><span class="eyebrow">YOUR MINI DASHBOARD</span><h2>Weather widgets</h2></div></div>
-        <div class="widget-add">
-          <input id="widgetCity" placeholder="Add an Indian city" aria-label="Add widget city">
-          <button id="addWidget" class="primary-button">Add city</button>
-        </div>
-        <div id="widgetList" class="widget-list"></div>
-      </article>
-    </section>
-
-    <section class="section-block split-grid">
-      <article class="panel history-chart-panel">
-        <div class="section-head"><div><span class="eyebrow">A LOOK BACK</span><h2>Recent weather snapshots</h2></div><span class="pill">Saved on this device</span></div>
-        <div id="snapshotSummary"><p class="empty-copy">Snapshots are saved when you view a location. They are not a historical climate dataset.</p></div>
-        <button id="loadHistorical" class="outline-button small-button">Load available past 7 days</button>
-        <div id="historicalResult" class="historical-result"></div>
-      </article>
-
-      <article class="panel notification-panel">
-        <div class="section-head"><div><span class="eyebrow">STAY IN THE LOOP</span><h2>Weather notifications</h2></div><span class="bell-icon">♧</span></div>
-        <p class="muted-copy">Enable browser notifications for app-generated rain, UV and wind reminders while this page is open.</p>
-        <button class="primary-button" id="enableNotifications">Enable notifications</button>
-        <p class="fine-print" id="notificationStatus">Permission is requested only after you press the button. Browser support varies.</p>
-      </article>
-    </section>
-
-    <footer class="footer">
-      <a class="brand" href="#"><span class="brand-symbol">✳</span><span>skycast <b>india</b></span></a>
-      <p>Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · Maps © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></p>
-      <span>Weather made simple. Everywhere in India.</span>
-    </footer>
-  </main>
 </div>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+
+        <div class="sun-times">
+
+          <div>
+            <small>Sunrise</small>
+            <strong id="sunrise">--:--</strong>
+          </div>
+
+          <div>
+            <small>Sunset</small>
+            <strong id="sunset">--:--</strong>
+          </div>
+
+        </div>
+
+
+        <p class="sun-note" id="goldenHours">
+          Golden hour information will appear here.
+        </p>
+
+      </article>
+
+    </section>
+
+
+
+    <!-- MAP + AIR QUALITY + ALERTS -->
+    <section class="section-block overview-lower-grid">
+
+
+      <!-- WEATHER MAP -->
+      <article class="panel map-panel" id="map-section">
+
+        <div class="section-head">
+
+          <div>
+            <span class="eyebrow">EXPLORE THE REGION</span>
+            <h2>India weather map</h2>
+          </div>
+
+          <a href="#map-section" class="section-action">
+            View map
+            <svg class="icon"><use href="#i-arrow"/></svg>
+          </a>
+
+        </div>
+
+
+        <div id="weatherMap" aria-label="Map showing selected Indian location"></div>
+
+
+        <div class="map-caption">
+
+          <span class="map-pin"></span>
+
+          <span id="mapCaption">Selected location</span>
+
+          <span class="map-disclaimer">
+            OpenStreetMap · Selected locations, not live radar.
+          </span>
+
+        </div>
+
+      </article>
+
+
+
+      <!-- AIR QUALITY -->
+      <article class="panel air-panel" id="insights">
+
+        <div class="section-head">
+
+          <div>
+            <span class="eyebrow">AIR QUALITY</span>
+            <h2>Air quality</h2>
+          </div>
+
+          <span class="pill">US AQI</span>
+
+        </div>
+
+
+        <div class="air-main">
+
+          <div class="aqi-number" id="aqiValue">--</div>
+
+          <div>
+            <strong id="aqiLabel">Checking air quality</strong>
+            <p id="aqiDescription">Air quality information will appear here.</p>
+          </div>
+
+        </div>
+
+
+        <div class="pollutant-grid">
+
+          <div>
+            <small>PM2.5</small>
+            <strong id="pm25">--</strong>
+          </div>
+
+          <div>
+            <small>PM10</small>
+            <strong id="pm10">--</strong>
+          </div>
+
+          <div>
+            <small>NO₂</small>
+            <strong id="no2">--</strong>
+          </div>
+
+        </div>
+
+
+        <div class="extra-pollutants">
+
+          <div>
+            <small>CO</small>
+            <strong id="co">--</strong>
+          </div>
+
+          <div>
+            <small>O₃</small>
+            <strong id="ozone">--</strong>
+          </div>
+
+        </div>
+
+
+        <p class="fine-print" id="pollenInfo">
+          AQI uses the provider's US AQI scale. Pollen measurements may not be available for Indian locations.
+        </p>
+
+      </article>
+
+
+
+      <!-- WEATHER ALERTS -->
+      <article class="panel alerts-panel">
+
+        <div class="section-head">
+
+          <div>
+            <span class="eyebrow">A HEADS-UP FOR TODAY</span>
+            <h2>Weather alerts</h2>
+          </div>
+
+          <svg class="icon alert-section-icon">
+            <use href="#i-alert"/>
+          </svg>
+
+        </div>
+
+
+        <div id="alertsList" class="alerts-list">
+          <p class="muted-note">Checking forecast conditions...</p>
+        </div>
+
+
+        <p class="fine-print">
+          These are app-generated forecast suggestions, not official government warnings.
+        </p>
+
+      </article>
+
+    </section>
+
+
+
+    <!-- MORE WEATHER TOOLS -->
+    <section class="section-block">
+
+      <div class="section-head">
+
+        <div>
+          <span class="eyebrow">DISCOVER MORE</span>
+          <h2>Weather tools</h2>
+        </div>
+
+        <span class="muted-note">Your personal weather workspace</span>
+
+      </div>
+
+
+      <!-- COMPACT TOOL CARDS -->
+      <div class="tools-grid">
+
+
+        <!-- CITY COMPARISON -->
+        <article class="panel compare-panel">
+
+          <div class="section-head">
+
+            <div>
+              <svg class="icon tool-heading-icon"><use href="#i-map"/></svg>
+              <h2>City comparison</h2>
+            </div>
+
+          </div>
+
+
+          <div class="compare-controls">
+
+            <input
+              id="compareCity"
+              placeholder="Search another Indian city"
+              aria-label="City to compare"
+            >
+
+            <button id="compareButton" class="primary-button" type="button">
+              Compare
+            </button>
+
+          </div>
+
+
+          <div id="compareResults" class="compare-results">
+            <p class="empty-copy">
+              Compare your current location with another Indian place.
+            </p>
+          </div>
+
+        </article>
+
+
+
+        <!-- PHOTOGRAPHY PLANNER -->
+        <article class="panel golden-panel">
+
+          <div class="section-head">
+
+            <div>
+              <svg class="icon tool-heading-icon"><use href="#i-camera"/></svg>
+              <h2>Photography planner</h2>
+            </div>
+
+          </div>
+
+
+          <div id="photoPlanner">
+            <p>Sunrise, sunset and cloud conditions will guide your photo window.</p>
+          </div>
+
+        </article>
+
+
+
+        <!-- FAVOURITES -->
+        <article class="panel favorites-panel">
+
+          <div class="section-head">
+
+            <div>
+              <svg class="icon tool-heading-icon"><use href="#i-heart"/></svg>
+              <h2>Favourite cities</h2>
+            </div>
+
+            <span class="pill" id="favoriteCount">0 saved</span>
+
+          </div>
+
+
+          <div id="favoritesList" class="saved-list">
+            <p class="empty-copy">
+              Save a location using the heart button.
+            </p>
+          </div>
+
+        </article>
+
+
+
+        <!-- WEATHER WIDGETS -->
+        <article class="panel widget-panel">
+
+          <div class="section-head">
+
+            <div>
+              <svg class="icon tool-heading-icon"><use href="#i-grid"/></svg>
+              <h2>Weather widgets</h2>
+            </div>
+
+          </div>
+
+
+          <div class="widget-add">
+
+            <input
+              id="widgetCity"
+              placeholder="Add an Indian city"
+              aria-label="Add widget city"
+            >
+
+            <button id="addWidget" class="primary-button" type="button">
+              Add
+            </button>
+
+          </div>
+
+
+          <div id="widgetList" class="widget-list"></div>
+
+        </article>
+
+      </div>
+
+    </section>
+
+
+
+    
+    
+<!-- CLOTHING AND ACTIVITY PLANNER -->
+
+<section class="section-block">
+
+  <article class="panel clothing-panel">
+
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">DRESS FOR THE DAY</span>
+        <h2>What to wear</h2>
+      </div>
+    </div>
+
+    <div class="clothing-result" id="clothingResult">
+      <p>Clothing suggestions will appear with the forecast.</p>
+    </div>
+
+    <div class="planner-divider"></div>
+
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">PLAN YOUR DAY</span>
+        <h2>Activity planner</h2>
+      </div>
+    </div>
+
+    <div id="activityList" class="activity-list">
+      <p>Activity suggestions will appear here.</p>
+    </div>
+
+  </article>
+
+</section>
+
+
+
+
+    <!-- HISTORY + SNAPSHOTS + NOTIFICATIONS -->
+    <section class="section-block split-grid">
+
+
+      <!-- WEATHER HISTORY -->
+      <article class="panel history-chart-panel">
+
+        <div class="section-head">
+
+          <div>
+            <span class="eyebrow">RECENTLY VIEWED</span>
+            <h2>Weather history</h2>
+          </div>
+
+          <button class="text-button" id="clearHistory" type="button">
+            Clear history
+          </button>
+
+        </div>
+
+
+        <div id="historyList" class="history-list"></div>
+
+
+        <div class="planner-divider"></div>
+
+
+        <div class="section-head">
+
+          <div>
+            <span class="eyebrow">A LOOK BACK</span>
+            <h2>Weather snapshots</h2>
+          </div>
+
+        </div>
+
+
+        <div id="snapshotSummary">
+          <p class="empty-copy">
+            Snapshots are saved when you view a location.
+          </p>
+        </div>
+
+
+        <button id="loadHistorical" class="outline-button small-button" type="button">
+          Load available past 7 days
+        </button>
+
+
+        <div id="historicalResult" class="historical-result"></div>
+
+      </article>
+
+
+
+      <!-- NOTIFICATIONS -->
+      <article class="panel notification-panel">
+
+        <div class="section-head">
+
+          <div>
+            <span class="eyebrow">STAY INFORMED</span>
+            <h2>Weather notifications</h2>
+          </div>
+
+          <svg class="icon notification-icon"><use href="#i-alert"/></svg>
+
+        </div>
+
+
+        <p class="muted-copy">
+          Enable browser notifications for app-generated rain,
+          UV and wind reminders while this page is open.
+        </p>
+
+
+        <button class="primary-button" id="enableNotifications" type="button">
+          Enable notifications
+        </button>
+
+
+        <p class="fine-print" id="notificationStatus">
+          Permission is requested only after you press the button.
+          Browser support varies.
+        </p>
+
+      </article>
+
+    </section>
+
+
+
+    <!-- FOOTER -->
+    <footer class="footer">
+
+      <a class="brand" href="#overview">
+        <span class="brand-symbol">
+          <svg class="icon"><use href="#i-sun"/></svg>
+        </span>
+        <span>skycast <b>india</b></span>
+      </a>
+
+
+      <p>
+        Weather data by
+        <a href="https://open-meteo.com/" target="_blank" rel="noopener">
+          Open-Meteo
+        </a>
+
+        · Maps ©
+
+        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">
+          OpenStreetMap
+        </a>
+      </p>
+
+
+      <span>Weather made simple. Everywhere in India.</span>
+
+    </footer>
+
+  </main>
+
+</div>
+
+
+<!-- LEAFLET MAP -->
+
+<!-- FLOATING SKYBOT ASSISTANT -->
+
+<div class="skybot-floating">
+
+  <!-- Chat Window -->
+
+  <section
+    class="skybot-panel"
+    id="skybotPanel"
+    aria-label="SkyBot weather assistant"
+    hidden
+  >
+
+    <header class="skybot-header">
+
+      <div class="skybot-header-info">
+
+        <span class="skybot-avatar">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3v3M8 6h8a4 4 0 0 1 4 4v6a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-6a4 4 0 0 1 4-4Z"/>
+            <circle cx="9" cy="12" r="1"/>
+            <circle cx="15" cy="12" r="1"/>
+            <path d="M9 15h6"/>
+          </svg>
+        </span>
+
+        <div>
+          <strong>SkyBot Assistant</strong>
+          <small>Weather assistant · Online</small>
+        </div>
+
+      </div>
+
+      <button
+        type="button"
+        id="skybotClose"
+        class="skybot-close"
+        aria-label="Close assistant"
+      >×</button>
+
+    </header>
+
+
+    <div class="chat-log" id="chatLog" aria-live="polite">
+
+      <div class="bot-message">
+        Hello! I'm SkyBot. Ask me about rain, clothing, travel or your local forecast.
+      </div>
+
+    </div>
+
+
+    <div class="suggestion-row">
+
+      <button class="suggestion" data-question="Will it rain today?">
+        Rain today?
+      </button>
+
+      <button class="suggestion" data-question="What should I wear?">
+        What should I wear?
+      </button>
+
+      <button class="suggestion" data-question="Is it good for outdoor activities?">
+        Outdoor plans?
+      </button>
+
+    </div>
+
+
+    <form class="chat-form" id="chatForm">
+
+      <input
+        id="chatInput"
+        placeholder="Ask about your weather..."
+        aria-label="Ask SkyBot"
+        autocomplete="off"
+      >
+
+      <button type="submit">Send</button>
+
+      <button
+        type="button"
+        class="mic-button"
+        id="voiceButton"
+        title="Voice input"
+        aria-label="Voice input"
+      >
+        <svg viewBox="0 0 24 24" class="icon">
+          <use href="#i-mic"/>
+        </svg>
+      </button>
+
+    </form>
+
+    <p class="skybot-disclaimer">
+      Suggestions are based on your loaded forecast.
+    </p>
+
+  </section>
+
+
+  <!-- Permanent floating button -->
+
+  <button
+    type="button"
+    class="skybot-fab"
+    id="skybotToggle"
+    aria-label="Open SkyBot assistant"
+    aria-expanded="false"
+    aria-controls="skybotPanel"
+    title="Ask SkyBot"
+  >
+
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M20 11.5a7.5 7.5 0 0 1-8 7.5 8.5 8.5 0 0 1-4-.9L3 20l1.5-4A7 7 0 0 1 4 12a8 8 0 0 1 8-8 7.5 7.5 0 0 1 8 7.5Z"/>
+      <path d="M8 12h.01M12 12h.01M16 12h.01"/>
+    </svg>
+
+    <span class="skybot-fab-label">SkyBot</span>
+
+  </button>
+
+</div>
+
+<script
+  src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+  integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+  crossorigin=""
+  onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js'"
+></script>
+
+
+<!-- APPLICATION SCRIPTS -->
 <script src="premium.js"></script>
 <script src="script.js"></script>
+
 </body>
 </html>
